@@ -95,9 +95,16 @@ export const DisplayAd = ({ className, format = "auto" }: { className?: string; 
 // Só monta no DOM em telas >= 1536px (2xl). Em mobile/tablet não renderiza
 // nada — evita que push() seja chamado em <ins> ocultos por CSS, o que
 // consumiria slots da fila e impediria outros anúncios de carregar.
-export const SideAds = () => {
-  const is2xl = typeof window !== 'undefined' && window.innerWidth >= 1536;
-  if (!is2xl) return null;
+export const SideAds = ({ minWidth = 1536 }: { minWidth?: number }) => {
+  const [hasSpace, setHasSpace] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(`(min-width: ${minWidth}px)`);
+    const update = () => setHasSpace(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, [minWidth]);
+  if (!hasSpace || isNativeApp()) return null;
 
   return <SideAdsInner />;
 };

@@ -120,7 +120,7 @@ import { useDesafioStore } from "@/lib/desafioStore";
 import { useAproximacaoStore } from "@/lib/aproximacaoStore";
 import { useRankMasterStore } from "@/lib/rankMasterStore";
 const logoAprox = "/aproximacao-logo.webp";
-import { SideAds, TopBannerAd, InArticleAd, BottomRightVideoAd, AnchorMobileAd, ResultAd, LobbyAd } from "@/components/AdSense";
+import { SideAds, TopBannerAd, InArticleAd, ResultAd, LobbyAd } from "@/components/AdSense";
 import { AdBlockBetweenFormAndFooter } from "@/components/AdBlocks";
 import { isNativeApp } from "@/lib/nativeApp";
 import { useGameIntermission } from "@/components/GameIntermission";
@@ -2026,15 +2026,13 @@ const HomeScreen = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#101025] selection:bg-purple-500/30">
+    <div className="google-anno-skip min-h-screen w-full flex flex-col bg-[#101025] selection:bg-purple-500/30" google-side-rail-overlap="false">
       {/* Navigation */}
       <MobileNav />
 
       {/* Side Ads - Desktop only */}
-      {selected && <SideAds />}
+      <SideAds minWidth={1920} />
 
-      {/* Video ad - bottom right corner */}
-      {selected && <BottomRightVideoAd />}
 
       {/* Bottom Ad removed from home page */}
 
@@ -5846,7 +5844,6 @@ function ImpostorGameInner() {
       <>
         <NotificationCenter />
         <HomeScreen />
-        <AnchorMobileAd />
       </>
     );
   }
@@ -5869,7 +5866,6 @@ function ImpostorGameInner() {
       {status === 'modeSelect' && <ModeSelectScreen />}
       {status === 'submodeSelect' && <PalavraSuperSecretaSubmodeScreen />}
       {status === 'playing' && <GameScreen />}
-      <AnchorMobileAd />
     </div>
   );
 }
