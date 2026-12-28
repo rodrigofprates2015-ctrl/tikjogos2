@@ -18,7 +18,7 @@ export function GameCardArtwork({ id, logo, character }: {
   }
 
   return (
-    <div className="tj-game-art tj-game-art--layered" aria-hidden="true">
+    <div className={`tj-game-art tj-game-art--layered tj-game-art--${id}`} aria-hidden="true">
       {character && <img className="tj-game-art__character" src={character} alt="" loading="lazy" decoding="async" />}
       <div className="tj-game-art__ribbon">
         <img src={logo} alt="" loading="lazy" decoding="async" />

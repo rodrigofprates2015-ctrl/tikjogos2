@@ -1845,8 +1845,17 @@ const HomeScreen = () => {
   const selectedGame = selected?.id;
   const libraryPath = lang === 'pt' ? '/' : `/${lang}`;
   const libraryTitle = lang === 'en' ? 'Game library' : lang === 'es' ? 'Biblioteca de juegos' : 'Biblioteca de jogos';
+  const gameDeckRef = useRef<HTMLUListElement>(null);
+  const [deckIndex, setDeckIndex] = useState(0);
+  function moveDeck(delta: number) {
+    const deck = gameDeckRef.current;
+    const card = deck?.children[deckIndex + delta] as HTMLElement | undefined;
+    if (!deck || !card) return;
+    deck.scrollTo({ left: card.offsetLeft, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
   const lobbyTitleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    setDeckIndex(0);
     window.scrollTo(0, 0);
     lobbyTitleRef.current?.focus({ preventScroll: true });
   }, [selectedGame]);
@@ -2121,10 +2130,20 @@ const HomeScreen = () => {
         {!selected && (
           <main id="jogar" className="w-full max-w-6xl py-6 md:py-10">
             <section id="biblioteca" aria-labelledby="biblioteca-title" className="scroll-mt-24">
-              <h1 id="biblioteca-title" className="mb-5 text-2xl font-black text-white sm:text-3xl">{libraryTitle}</h1>
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <h1 id="biblioteca-title" className="sr-only">{libraryTitle}</h1>
+              <div className="mb-3 flex items-center justify-between sm:hidden">
+                <button type="button" aria-label="Jogo anterior" disabled={deckIndex === 0} onClick={() => moveDeck(-1)} className="grid h-11 w-11 place-items-center rounded-xl border border-violet-400/40 text-white disabled:opacity-30"><ArrowLeft aria-hidden="true" /></button>
+                <span className="text-sm font-bold tabular-nums text-violet-200">{deckIndex + 1} / {catalog.length}</span>
+                <button type="button" aria-label="Próximo jogo" disabled={deckIndex === catalog.length - 1} onClick={() => moveDeck(1)} className="grid h-11 w-11 place-items-center rounded-xl border border-violet-400/40 text-white disabled:opacity-30"><ArrowRight aria-hidden="true" /></button>
+              </div>
+              <ul ref={gameDeckRef} onScroll={(event) => {
+                const deck = event.currentTarget;
+                if (deck.clientWidth >= deck.scrollWidth) return;
+                const step = (deck.children[1] as HTMLElement | undefined)?.offsetLeft;
+                if (step) setDeckIndex(Math.min(catalog.length - 1, Math.round(deck.scrollLeft / step)));
+              }} className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 pr-[12%] sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:p-0 lg:grid-cols-3">
                 {catalog.map(game => (
-                  <li key={game.id} className="min-w-0">
+                  <li key={game.id} className="min-w-0 shrink-0 basis-full snap-start">
                     <Link href={game.id === 'impostor' && lang === 'pt' ? IMPOSTOR_PLAY_PATH : `${libraryPath}?jogo=${game.id}`} data-testid={`tab-${game.id}`}
                       className="tj-library-card relative flex h-full flex-col rounded-3xl border bg-[#191932] p-3 sm:p-4 text-white transition-colors hover:bg-[#232343] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
                       style={{ borderColor: `${game.accent}70`, "--game-accent": game.accent } as CSSProperties}>

@@ -55,6 +55,10 @@
   object-fit: contain;
 }
 
+.tj-game-art--bomba .tj-game-art__ribbon img {
+  transform: scale(1.2);
+}
+
 .tj-game-art--layered:not(:has(.tj-game-art__character)) .tj-game-art__ribbon {
   bottom: 39%;
 }
