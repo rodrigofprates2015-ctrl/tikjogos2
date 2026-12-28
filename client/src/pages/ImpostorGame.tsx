@@ -1,14 +1,14 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { GameCardArtwork } from "@/components/GameCardArtwork";
 import { useGameStore, type GameModeType, type PlayerVote, type PlayerAnswer, type GameConfig, type Player as GamePlayer } from "@/lib/gameStore";
 import { useDrawingGameStore } from "@/lib/drawingGameStore";
 import { notifyGameEnded } from "@/hooks/useFeedback";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
+import { GAMES_HOME_DESCRIPTION, GAMES_HOME_TITLE, IMPOSTOR_PLAY_DESCRIPTION, IMPOSTOR_PLAY_PATH, IMPOSTOR_PLAY_TITLE } from "@shared/impostor-page";
 import PalavraSuperSecretaSubmodeScreen from "@/pages/PalavraSuperSecretaSubmodeScreen";
 import { PALAVRA_SECRETA_SUBMODES, type PalavraSuperSecretaSubmode } from "@/lib/palavra-secreta-submodes";
-import SupportHome from "@/pages/SupportHome";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import bombaLogo from "@/assets/bomba-logo.png";
-import bombaIcon from "@/assets/bomba-icon.png";
 import tempoLogo from "@/assets/tempoLogo";
 import stopLogo from "@assets/stop-logo.png";
 
@@ -993,8 +993,8 @@ const getModeDifficulty = (modeId: string) => {
 
 const HOME_META: Record<string, { title: string; description: string }> = {
   pt: {
-    title: 'Jogo do Impostor Online Grátis com Amigos | TikJogos',
-    description: 'Jogue o Jogo do Impostor online grátis com seus amigos. Crie uma sala, compartilhe o código e descubra quem recebeu a palavra diferente.',
+    title: GAMES_HOME_TITLE,
+    description: GAMES_HOME_DESCRIPTION,
   },
   en: {
     title: 'TikJogos - Free Online Impostor Game With Friends | Play Now',
@@ -1816,31 +1816,44 @@ const AproximacaoGameCard = () => {
   );
 };
 
-const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boolean }) => {
+const HomeScreen = () => {
   const { setUser, createRoom, joinRoom, isLoading, loadSavedNickname, saveNickname, clearSavedNickname, savedNickname } = useGameStore();
   const [name, setNameInput] = useState("");
   const [code, setCodeInput] = useState("");
   const [saveNicknameChecked, setSaveNicknameChecked] = useState(false);
   const [isDonationOpen, setIsDonationOpen] = useState(false);
   const [isThemeWorkshopOpen, setIsThemeWorkshopOpen] = useState(false);
-  const [selectedGame, setSelectedGame] = useState<'impostor' | 'desenho' | 'sincronia' | 'desafio' | 'aproximacao' | 'rankmaster' | 'bomba' | 'cronometro' | 'stop'>('impostor');
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const carouselDrag = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
-  const [carouselAtStart, setCarouselAtStart] = useState(true);
-  const [carouselAtEnd, setCarouselAtEnd] = useState(false);
-
-  const updateCarouselEdges = () => {
-    const el = carouselRef.current;
-    if (!el) return;
-    setCarouselAtStart(el.scrollLeft <= 2);
-    setCarouselAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 2);
-  };
+  const search = useSearch();
+  const [location] = useLocation();
+  const isClassicPage = location.replace(/\/$/, '') === IMPOSTOR_PLAY_PATH;
   const { toast } = useToast();
   const { t, langPath, lang } = useLanguage();
+  const catalog = [
+    { id: 'impostor', name: 'Jogo do Impostor', logo: logoImpostor, accent: '#fb923c', desc: 'Dê pistas e descubra quem está fingindo saber a palavra.' },
+    { id: 'desenho', name: 'Art Impostor', logo: logoImpostorArt, accent: '#46cfa5', desc: 'Desenhe com a turma e descubra quem não conhece o tema.' },
+    { id: 'bomba', name: 'Bomba', logo: bombaLogo, accent: '#fb7185', desc: 'Responda rápido e passe a bomba antes que ela exploda.', badge: 'Novo' },
+    { id: 'cronometro', name: 'Tempo', logo: tempoLogo, accent: '#22d3ee', desc: 'Confie no seu ritmo e pare o cronômetro no tempo exato.', badge: 'Novo' },
+    { id: 'sincronia', name: 'Sincronia', logo: sincroniaLogo, accent: '#c084fc', desc: 'Pense como seus amigos e tente dar a mesma resposta.' },
+    { id: 'aproximacao', name: 'Aproximação', logo: logoAprox, accent: '#38bdf8', desc: 'Arrisque um número: vence quem chegar mais perto.' },
+    { id: 'rankmaster', name: 'Rankify', logo: '/rankify-logo.png', accent: '#fbbf24', desc: 'Ordene os itens e tente chegar mais perto do ranking real.' },
+    { id: 'desafio', name: 'Desafio da Palavra', logo: logoDesafioPalavraSmall, accent: '#a78bfa', desc: 'Adicione letras, forme palavras possíveis e desafie os blefes da turma.' },
+    { id: 'stop', name: 'Stop', logo: stopLogo, accent: '#ebb3f2', desc: 'Responda uma categoria por vez com a letra sorteada.', badge: 'Beta' },
+  ];
+  const params = new URLSearchParams(search);
+  const gameId = isClassicPage ? 'impostor' : params.get('jogo');
+  const selected = catalog.find(game => game.id === gameId);
+  const selectedGame = selected?.id;
+  const libraryPath = lang === 'pt' ? '/' : `/${lang}`;
+  const libraryTitle = lang === 'en' ? 'Game library' : lang === 'es' ? 'Biblioteca de juegos' : 'Biblioteca de jogos';
+  const lobbyTitleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    lobbyTitleRef.current?.focus({ preventScroll: true });
+  }, [selectedGame]);
   const homeGames = useMemo(() => {
     const games = {
       pt: [
-        { title: 'Jogo do Impostor', description: 'Um jogo de dedução social em que todos recebem uma palavra, menos o impostor. Dê pistas, desconfie dos amigos e vote para encontrar quem está fingindo.', play: '/', guide: '/como-jogar/jogo-do-impostor', icon: Gamepad2, accent: '#f97316' },
+        { title: 'Jogo do Impostor', description: 'Um jogo de dedução social em que todos recebem uma palavra, menos o impostor. Dê pistas, desconfie dos amigos e vote para encontrar quem está fingindo.', play: IMPOSTOR_PLAY_PATH, guide: '/como-jogar/jogo-do-impostor', icon: Gamepad2, accent: '#f97316' },
         { title: 'Bomba', description: 'Um tema é sorteado e cada jogador escolhe uma letra para responder. A letra usada é eliminada e você precisa passar a vez antes que a bomba exploda.', play: '/bomba', guide: '/como-jogar/bomba', icon: Bomb, accent: '#ff244d' },
         { title: 'T3:MP:00 — Jogo do Cronômetro', description: 'Um tempo-alvo é sorteado e todos tentam parar o cronômetro no instante exato. Vence quem terminar com a menor diferença.', play: '/cronometro', guide: '/como-jogar/cronometro', icon: Clock, accent: '#22d3ee' },
         { title: 'Desenho do Impostor', description: 'Todos desenham a mesma palavra, menos o impostor. Observe cada traço, descubra quem não conhece o tema e escolha seu suspeito.', play: '/desenho-impostor', guide: '/como-jogar/jogo-do-impostor-desenho', icon: Paintbrush, accent: '#34d399' },
@@ -1873,14 +1886,11 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
     return games[(lang === 'en' || lang === 'es' ? lang : 'pt')];
   }, [lang]);
 
-  // Detect carousel scroll limits on mount
-  useEffect(() => {
-    updateCarouselEdges();
-  }, []);
-
   // Set page title and meta description per language
   useEffect(() => {
-    const meta = HOME_META[lang] || HOME_META.pt;
+    const meta = isClassicPage
+      ? { title: `${IMPOSTOR_PLAY_TITLE} | TikJogos`, description: IMPOSTOR_PLAY_DESCRIPTION }
+      : HOME_META[lang] || HOME_META.pt;
     document.title = meta.title;
     const descTag = document.querySelector('meta[name="description"]');
     if (descTag) descTag.setAttribute('content', meta.description);
@@ -1892,7 +1902,11 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
     if (twTitle) twTitle.setAttribute('content', meta.title);
     const twDesc = document.querySelector('meta[name="twitter:description"]');
     if (twDesc) twDesc.setAttribute('content', meta.description);
-  }, [lang]);
+    const url = `https://tikjogos.com.br${isClassicPage ? IMPOSTOR_PLAY_PATH : libraryPath}`;
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
+    document.querySelector('meta[name="twitter:url"]')?.setAttribute('content', url);
+  }, [lang, isClassicPage, libraryPath]);
 
   useEffect(() => {
     const saved = loadSavedNickname();
@@ -2012,15 +2026,15 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#1a1b2e] selection:bg-purple-500/30">
+    <div className="min-h-screen w-full flex flex-col bg-[#101025] selection:bg-purple-500/30">
       {/* Navigation */}
       <MobileNav />
 
       {/* Side Ads - Desktop only */}
-      <SideAds />
+      {selected && <SideAds />}
 
       {/* Video ad - bottom right corner */}
-      <BottomRightVideoAd />
+      {selected && <BottomRightVideoAd />}
 
       {/* Bottom Ad removed from home page */}
 
@@ -2106,276 +2120,39 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
         {/* Mobile action buttons - above the card */}
         <MobileActionButtons onDonateClick={() => setIsDonationOpen(true)} />
 
-        {/* Destaque da Oficina de Temas — ocupa o antigo espaço publicitário */}
-        <Link
-          href="/criar-tema"
-          className="group mt-4 block w-[90%] max-w-md overflow-hidden rounded-[2rem] border-2 border-violet-400/70 bg-gradient-to-br from-violet-700 via-purple-700 to-fuchsia-600 p-1 shadow-[0_8px_0_#3b176b,0_18px_45px_rgba(124,58,237,.28)] transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-1 active:shadow-[0_3px_0_#3b176b] md:mt-10"
-          data-testid="banner-create-custom-theme"
-        >
-          <div className="flex items-center gap-4 rounded-[1.65rem] bg-[#171b34]/55 px-5 py-4 backdrop-blur-sm">
-            <div className="tj-icon-box tj-icon-box--lg shrink-0 bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 shadow-lg shadow-orange-950/30">
-              <Sparkles className="h-7 w-7" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="inline-flex rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-950">
-                Novidade
-              </span>
-              <h2 className="mt-1 text-lg font-black leading-tight text-white">Tem uma ideia divertida? Coloque no jogo!</h2>
-              <p className="mt-1 text-xs leading-relaxed text-violet-100">
-                Crie um tema com sua série favorita, personagens ou piadas internas da turma por <strong className="text-white">R$ 0,99</strong>.
-              </p>
-            </div>
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 text-white transition-transform group-hover:translate-x-1">
-              <ArrowLeft className="h-5 w-5 rotate-180" />
-            </div>
-          </div>
-        </Link>
+        {!selected && (
+          <main id="jogar" className="w-full max-w-6xl py-6 md:py-10">
+            <section id="biblioteca" aria-labelledby="biblioteca-title" className="scroll-mt-24">
+              <h1 id="biblioteca-title" className="mb-5 text-2xl font-black text-white sm:text-3xl">{libraryTitle}</h1>
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {catalog.map(game => (
+                  <li key={game.id} className="min-w-0">
+                    <Link href={game.id === 'impostor' && lang === 'pt' ? IMPOSTOR_PLAY_PATH : `${libraryPath}?jogo=${game.id}`} data-testid={`tab-${game.id}`}
+                      className="tj-library-card relative flex h-full flex-col rounded-3xl border bg-[#191932] p-3 sm:p-4 text-white transition-colors hover:bg-[#232343] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+                      style={{ borderColor: `${game.accent}70`, "--game-accent": game.accent } as CSSProperties}>
+                      {game.badge && <span className="absolute right-5 top-5 z-10 rounded-full bg-[#101025] px-2 py-1 text-xs font-black" style={{ color: game.accent }}>{game.badge === 'Novo' && lang !== 'pt' ? lang === 'en' ? 'New' : 'Nuevo' : game.badge}</span>}
+                      <div className="mb-4">
+                        <GameCardArtwork id={game.id} logo={game.logo} character={game.id === 'desenho' ? impostorPincelImg : `/game-cards/mascots/${game.id}.png`} />
+                      </div>
+                      <h3 className="text-lg font-black">{game.name}</h3>
+                      <p className="mb-4 mt-1 flex-1 text-sm text-slate-300">{game.desc}</p>
+                      <span className="inline-flex items-center gap-2 font-black" style={{ color: game.accent }}>
+                        {lang === 'en' ? 'Play now' : lang === 'es' ? 'Jugar ahora' : 'Jogar Agora'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </main>
+        )}
 
         {/* Game selector card */}
-        <div className="bg-[#242642] rounded-[3rem] p-6 md:p-10 shadow-2xl border-4 border-[#2f3252] w-[90%] max-w-md animate-fade-in mb-6 md:mb-24 mt-4 md:mt-12">
-          {/* Game logo carousel */}
-          {/* Arrow row — sits above the scroll track, outside overflow-hidden */}
-          <div className="flex items-center justify-between px-1 mb-1">
-            <button
-              onClick={() => { const el = carouselRef.current; if (el) { el.scrollBy({ left: -120, behavior: 'smooth' }); } }}
-              className="transition-opacity duration-300 p-1"
-              style={{ opacity: carouselAtStart ? 0 : 0.45, pointerEvents: carouselAtStart ? 'none' : 'auto' }}
-              aria-label="Anterior"
-              tabIndex={-1}
-            >
-              <svg width="10" height="18" viewBox="0 0 10 18" fill="none">
-                <path d="M8 2L2 9L8 16" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
-            <button
-              onClick={() => { const el = carouselRef.current; if (el) { el.scrollBy({ left: 120, behavior: 'smooth' }); } }}
-              className="transition-opacity duration-300 p-1"
-              style={{ opacity: carouselAtEnd ? 0 : 0.45, pointerEvents: carouselAtEnd ? 'none' : 'auto' }}
-              aria-label="Próximo"
-              tabIndex={-1}
-            >
-              <svg width="10" height="18" viewBox="0 0 10 18" fill="none">
-                <path d="M2 2L8 9L2 16" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
-          </div>
-
-          {/* Scroll track — overflow-hidden clips scrollbar, py-3 gives room for scale-105 and badge */}
-          <div className="overflow-hidden mb-4">
-          <div
-            ref={carouselRef}
-            className="flex gap-2 overflow-x-auto snap-x snap-mandatory py-3 px-1 select-none"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', cursor: 'grab' }}
-            onScroll={updateCarouselEdges}
-            onMouseDown={(e) => {
-              const el = carouselRef.current;
-              if (!el) return;
-              carouselDrag.current = { active: true, startX: e.pageX - el.offsetLeft, scrollLeft: el.scrollLeft, moved: false };
-              el.style.cursor = 'grabbing';
-            }}
-            onMouseMove={(e) => {
-              const d = carouselDrag.current;
-              const el = carouselRef.current;
-              if (!d.active || !el) return;
-              e.preventDefault();
-              const x = e.pageX - el.offsetLeft;
-              const walk = x - d.startX;
-              if (Math.abs(walk) > 4) d.moved = true;
-              el.scrollLeft = d.scrollLeft - walk;
-            }}
-            onMouseUp={() => {
-              carouselDrag.current.active = false;
-              if (carouselRef.current) carouselRef.current.style.cursor = 'grab';
-            }}
-            onMouseLeave={() => {
-              carouselDrag.current.active = false;
-              if (carouselRef.current) carouselRef.current.style.cursor = 'grab';
-            }}
-          >
-            {/* Impostor */}
-            <button
-              onClick={() => { if (!carouselDrag.current.moved) setSelectedGame('impostor'); carouselDrag.current.moved = false; }}
-              className={cn(
-                "flex-none w-[23%] rounded-2xl p-2 transition-all duration-300 border-2 cursor-pointer snap-start",
-                selectedGame === 'impostor'
-                  ? "border-orange-500 bg-[#2f3252] shadow-lg shadow-orange-500/20 scale-105"
-                  : "border-transparent bg-[#1a1c2e] opacity-50 hover:opacity-80 hover:border-[#4a6a8a]"
-              )}
-              data-testid="tab-impostor"
-            >
-              <img
-                src={logoImpostor}
-                alt="Jogo do Impostor"
-                className="h-12 md:h-16 w-full object-contain"
-                draggable={false}
-                onDragStart={(e) => e.preventDefault()}
-              />
-            </button>
-
-            {/* Desenho */}
-            <button
-              onClick={() => { if (!carouselDrag.current.moved) setSelectedGame('desenho'); carouselDrag.current.moved = false; }}
-              className={cn(
-                "flex-none w-[23%] rounded-2xl p-2 transition-all duration-300 border-2 cursor-pointer snap-start",
-                selectedGame === 'desenho'
-                  ? "border-[#46cfa5] bg-[#2f3252] shadow-lg shadow-[#46cfa5]/20 scale-105"
-                  : "border-transparent bg-[#1a1c2e] opacity-50 hover:opacity-80 hover:border-[#4a6a8a]"
-              )}
-              data-testid="tab-desenho"
-            >
-              <img
-                src={logoImpostorArt}
-                alt="Desenho do Impostor"
-                className="h-12 md:h-16 w-full object-contain"
-                draggable={false}
-                onDragStart={(e) => e.preventDefault()}
-              />
-            </button>
-
-            {/* Bomba */}
-            <button
-              onClick={() => { if (!carouselDrag.current.moved) setSelectedGame('bomba'); carouselDrag.current.moved = false; }}
-              className={cn(
-                "relative flex-none w-[23%] cursor-pointer snap-start rounded-2xl border-2 p-2 transition-all duration-300",
-                selectedGame === 'bomba'
-                  ? "scale-105 border-red-500 bg-[#2f3252] shadow-lg shadow-red-500/20"
-                  : "border-transparent bg-[#1a1c2e] opacity-50 hover:border-[#4a6a8a] hover:opacity-80"
-              )}
-              data-testid="tab-bomba"
-            >
-              <div className="flex h-12 w-full items-center justify-center md:h-16">
-                <img src={bombaIcon} alt="Bomba" className="h-12 w-full object-contain drop-shadow-[0_0_8px_rgba(124,58,237,.55)] md:h-16" draggable={false} />
-              </div>
-              <span className="absolute -right-1 -top-2 rounded-full bg-red-500 px-1.5 py-0.5 text-[9px] font-black leading-none text-white shadow-md shadow-red-900/50">
-                NOVO
-              </span>
-            </button>
-
-            {/* Sincronia */}
-            <button
-              onClick={() => { if (!carouselDrag.current.moved) setSelectedGame('cronometro'); carouselDrag.current.moved = false; }}
-              className={cn("relative flex-none w-[23%] cursor-pointer snap-start rounded-2xl border-2 p-2 transition-all duration-300", selectedGame === 'cronometro' ? "scale-105 border-cyan-400 bg-[#2f3252] shadow-lg shadow-cyan-400/20" : "border-transparent bg-[#1a1c2e] opacity-50 hover:border-[#4a6a8a] hover:opacity-80")}
-              data-testid="tab-cronometro"
-            >
-              <div className="flex h-12 items-center justify-center rounded-lg bg-[#080d19] px-1 md:h-16"><img src={tempoLogo} alt="T3:MP:00" className="h-auto max-h-[80%] w-full object-contain"/></div>
-              <span className="absolute -right-1 -top-2 rounded-full bg-cyan-500 px-1.5 py-0.5 text-[9px] font-black leading-none text-slate-950">NOVO</span>
-            </button>
-
-            {/* Sincronia */}
-            <button
-              onClick={() => { if (!carouselDrag.current.moved) setSelectedGame('sincronia'); carouselDrag.current.moved = false; }}
-              className={cn(
-                "flex-none w-[23%] rounded-2xl p-2 transition-all duration-300 border-2 cursor-pointer snap-start",
-                selectedGame === 'sincronia'
-                  ? "border-[#43065c] bg-[#2f3252] shadow-lg shadow-[#43065c]/20 scale-105"
-                  : "border-transparent bg-[#1a1c2e] opacity-50 hover:opacity-80 hover:border-[#4a6a8a]"
-              )}
-              data-testid="tab-sincronia"
-            >
-              <img
-                src={sincroniaLogo}
-                alt="Sincronia"
-                className="h-12 md:h-16 w-full object-contain"
-                draggable={false}
-                onDragStart={(e) => e.preventDefault()}
-              />
-            </button>
-
-            {/* Aproximação */}
-            <button
-              onClick={() => { if (!carouselDrag.current.moved) setSelectedGame('aproximacao'); carouselDrag.current.moved = false; }}
-              className={cn(
-                "flex-none w-[23%] rounded-2xl p-2 transition-all duration-300 border-2 cursor-pointer snap-start relative",
-                selectedGame === 'aproximacao'
-                  ? "border-cyan-500 bg-[#2f3252] shadow-lg shadow-cyan-500/20 scale-105"
-                  : "border-transparent bg-[#1a1c2e] opacity-50 hover:opacity-80 hover:border-[#4a6a8a]"
-              )}
-              data-testid="tab-aproximacao"
-            >
-              <img
-                src={logoAprox}
-                alt="Jogo da Aproximação"
-                className="h-12 md:h-16 w-full object-contain"
-                draggable={false}
-                onDragStart={(e) => e.preventDefault()}
-              />
-            </button>
-
-            {/* RankMaster */}
-            <button
-              onClick={() => { if (!carouselDrag.current.moved) setSelectedGame('rankmaster'); carouselDrag.current.moved = false; }}
-              className={cn(
-                "flex-none w-[23%] rounded-2xl p-2 transition-all duration-300 border-2 cursor-pointer snap-start relative",
-                selectedGame === 'rankmaster'
-                  ? "border-amber-500 bg-[#2f3252] shadow-lg shadow-amber-500/20 scale-105"
-                  : "border-transparent bg-[#1a1c2e] opacity-50 hover:opacity-80 hover:border-[#4a6a8a]"
-              )}
-              data-testid="tab-rankmaster"
-            >
-              <div className={cn(
-                "h-12 md:h-16 w-full flex items-center justify-center",
-              )}>
-                <img
-                  src="/rankify-logo.png"
-                  alt="Rankify"
-                  className="h-10 md:h-12 w-full object-contain"
-                  draggable={false}
-                  onDragStart={(e) => e.preventDefault()}
-                />
-              </div>
-            </button>
-
-            {/* Desafio da Palavra — last, revealed by scrolling */}
-            <button
-              onClick={() => { if (!carouselDrag.current.moved) setSelectedGame('desafio'); carouselDrag.current.moved = false; }}
-              className={cn(
-                "flex-none w-[23%] rounded-2xl p-2 transition-all duration-300 border-2 cursor-pointer snap-start",
-                selectedGame === 'desafio'
-                  ? "border-violet-500 bg-[#2f3252] shadow-lg shadow-violet-500/20 scale-105"
-                  : "border-transparent bg-[#1a1c2e] opacity-50 hover:opacity-80 hover:border-[#4a6a8a]"
-              )}
-              data-testid="tab-desafio"
-            >
-              <img
-                src={logoDesafioPalavraSmall}
-                alt="Desafio da Palavra"
-                className="h-12 md:h-16 w-full object-contain"
-                draggable={false}
-                onDragStart={(e) => e.preventDefault()}
-              />
-            </button>
-
-            {/* STOP sequencial — beta */}
-            <button
-              onClick={() => { if (!carouselDrag.current.moved) setSelectedGame('stop'); carouselDrag.current.moved = false; }}
-              className={cn(
-                "flex-none w-[23%] rounded-2xl p-2 transition-all duration-300 border-2 cursor-pointer snap-start",
-                selectedGame === 'stop'
-                  ? "border-[#EBB3F2] bg-[#503FBF]/35 shadow-lg shadow-[#6650F2]/20 scale-105"
-                  : "border-transparent bg-[#1a1c2e] opacity-50 hover:opacity-80 hover:border-[#4a6a8a]"
-              )}
-              data-testid="tab-stop"
-            >
-              <div className="flex h-12 w-full items-center justify-center rounded-xl bg-[#503FBF]/20 px-2 md:h-16"><img src={stopLogo} alt="STOP" className="max-h-full w-full object-contain" draggable={false}/></div>
-            </button>
-          </div>{/* end scroll track */}
-          </div>{/* end overflow-hidden wrapper */}
-
-          {/* Animated indicator line */}
-          <div className="relative h-1 bg-[#1a1c2e] rounded-full mb-5 mx-2">
-            <div
-              className={cn(
-                "absolute top-0 h-full w-1/5 rounded-full transition-all duration-300",
-                selectedGame === 'impostor' && "left-0 bg-gradient-to-r from-orange-500 to-amber-500",
-                selectedGame === 'desenho' && "left-[20%] bg-gradient-to-r from-[#46cfa5] to-[#2ea87e]",
-                selectedGame === 'bomba' && "left-[40%] bg-gradient-to-r from-red-500 to-rose-600",
-                selectedGame === 'sincronia' && "left-[60%] bg-gradient-to-r from-[#43065c] to-[#6b21a8]",
-                selectedGame === 'aproximacao' && "left-[80%] bg-gradient-to-r from-cyan-500 to-teal-500",
-                selectedGame === 'desafio' && "left-[80%] bg-gradient-to-r from-violet-500 to-purple-600",
-                selectedGame === 'stop' && "left-[80%] bg-[#6650F2]"
-              )}
-            />
-          </div>
+        {selected && <h1 ref={lobbyTitleRef} tabIndex={-1} className="sr-only">{isClassicPage ? IMPOSTOR_PLAY_TITLE : selected.name}</h1>}
+        {selected && <main key={selected.id} className="bg-[#242642] rounded-[2rem] p-6 md:p-10 shadow-2xl border w-full max-w-md mb-6 md:mb-16 mt-4 md:mt-10" style={{ borderColor: selected.accent }}>
+          <Link href={libraryPath} className="mb-5 inline-flex items-center gap-2 font-bold text-violet-200 hover:text-white">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {lang === 'en' ? 'Back to games' : lang === 'es' ? 'Volver a los juegos' : 'Voltar à biblioteca'}
+          </Link>
 
           {/* Impostor form */}
           {selectedGame === 'impostor' && (
@@ -2390,7 +2167,7 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
                     className="h-[67px] object-contain drop-shadow-lg" 
                   />
                 </div>
-                <p className="text-slate-400 text-xs">Descubra e elimine o impostor entre os jogadores!</p>
+                <p className="text-sm text-slate-300">Descubra e elimine o impostor entre os jogadores!</p>
               </div>
 
               <input
@@ -2531,7 +2308,7 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
           )}
           {selectedGame === 'cronometro' && <div className="animate-fade-in"><CronometroGameCard /></div>}
           {selectedGame === 'stop' && <div className="animate-fade-in"><StopGameCard /></div>}
-        </div>
+        </main>}
 
       </div>
 
@@ -2542,19 +2319,7 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
         </div>
       )}
 
-      <section className="native-web-only relative z-20 mx-auto mb-10 max-w-3xl px-6 text-center" aria-label="Sobre o Jogo do Impostor">
-        <h1 className="mb-3 text-3xl font-black leading-tight text-white md:text-4xl">
-          {lang === 'en' ? 'Free Online Impostor Game' : lang === 'es' ? 'Juego del Impostor Online Gratis' : 'Jogo do Impostor Online Grátis'}
-        </h1>
-        <p className="text-base font-medium leading-relaxed text-slate-300 md:text-lg">
-          {lang === 'en'
-            ? 'Create a room, invite your friends and discover who received the different word.'
-            : lang === 'es'
-              ? 'Crea una sala, invita a tus amigos y descubre quién recibió la palabra diferente.'
-              : 'Crie uma sala, convide seus amigos e descubra quem recebeu a palavra diferente.'}
-        </p>
-      </section>
-
+      {!selected && <>
       <section className="native-web-only relative z-20 mx-auto mb-16 w-full max-w-6xl px-4" aria-labelledby="home-games-title">
         <header className="mx-auto mb-8 max-w-3xl text-center">
           <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-purple-400/30 bg-purple-500/10 px-4 py-2 text-xs font-black uppercase tracking-[.18em] text-purple-300">
@@ -2603,7 +2368,8 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
         </div>
       </section>
 
-      {lang === 'pt' && (
+      </>}
+      {isClassicPage && (
         <section className="native-web-only relative z-20 mx-auto mb-16 w-full max-w-5xl px-4" aria-labelledby="impostor-guide-title">
           <div className="rounded-3xl border border-[#343854] bg-[#20223b] p-6 shadow-xl md:p-10">
             <p className="text-xs font-black uppercase tracking-[.18em] text-orange-300">Regras rápidas</p>
@@ -2633,7 +2399,6 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
         </section>
       )}
 
-      {showSupportContent && <SupportHome embedded />}
 
       {/* In-article ad before footer */}
       <InArticleAd />
@@ -2714,7 +2479,7 @@ const HomeScreen = ({ showSupportContent = false }: { showSupportContent?: boole
               </p>
             </div>
             <div className="flex items-center gap-2 text-slate-500 font-bold whitespace-nowrap">
-              <span>Feito com 💜 na Galáxia TikJogos</span>
+              <span>Feito por: Rodrigo Freitas</span>
             </div>
           </div>
         </div>
@@ -6060,7 +5825,7 @@ const VotingPlayerList = ({
 };
 
 
-function ImpostorGameInner({ showSupportContent = false }: { showSupportContent?: boolean }) {
+function ImpostorGameInner() {
   const { status, user, room } = useGameStore();
   const [isDonationOpen, setIsDonationOpen] = useState(false);
   const { showIntermission: showNewRoundAd, intermissionScreen: newRoundIntermission } = useGameIntermission();
@@ -6080,7 +5845,7 @@ function ImpostorGameInner({ showSupportContent = false }: { showSupportContent?
     return (
       <>
         <NotificationCenter />
-        <HomeScreen showSupportContent={showSupportContent} />
+        <HomeScreen />
         <AnchorMobileAd />
       </>
     );
@@ -6111,10 +5876,10 @@ function ImpostorGameInner({ showSupportContent = false }: { showSupportContent?
 
 // VoiceChatProvider (and agora-rtc-sdk-ng) is scoped here so it's only
 // loaded when this page chunk is parsed, not on the initial app bootstrap.
-export default function ImpostorGame({ showSupportContent = false }: any) {
+export default function ImpostorGame() {
   return (
     <VoiceChatProvider>
-      <ImpostorGameInner showSupportContent={showSupportContent} />
+      <ImpostorGameInner />
     </VoiceChatProvider>
   );
 }

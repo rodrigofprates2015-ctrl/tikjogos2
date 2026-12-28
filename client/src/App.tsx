@@ -10,6 +10,7 @@ import FeedbackPopup from "@/components/FeedbackPopup";
 import { useFeedback } from "@/hooks/useFeedback";
 // ImpostorGame is the home page — keep it eager so there's no lazy waterfall on /
 import ImpostorGame from "@/pages/ImpostorGame";
+import { IMPOSTOR_PLAY_PATH } from "@shared/impostor-page";
 import RoomRedirect from "@/pages/RoomRedirect";
 import DesafioDaPalavra from "@/pages/DesafioDaPalavra";
 import AproximacaoGame from "@/pages/AproximacaoGame";
@@ -149,7 +150,7 @@ function LazyFallback() {
 }
 
 function MergedHome() {
-  return <ImpostorGame showSupportContent={!isNativeApp()} />;
+  return <ImpostorGame />;
 }
 
 const NATIVE_AUXILIARY_ROUTES = [
@@ -248,6 +249,7 @@ function AppRouter() {
     <Switch>
       {/* Home — PT default (no prefix), EN, ES */}
       <Route path="/" component={MergedHome} />
+      <Route path={IMPOSTOR_PLAY_PATH} component={MergedHome} />
       <Route path="/en" component={MergedHome} />
       <Route path="/es" component={MergedHome} />
 

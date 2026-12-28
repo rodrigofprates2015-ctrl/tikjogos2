@@ -5,6 +5,7 @@
  */
 
 import { BLOG_POSTS_FULL, getBlogPostBySlug, markdownToHtml, type BlogPostFull } from './blogContent.js';
+import { GAMES_HOME_DESCRIPTION, GAMES_HOME_TITLE, IMPOSTOR_PLAY_DESCRIPTION, IMPOSTOR_PLAY_PATH, IMPOSTOR_PLAY_TITLE } from '../shared/impostor-page';
 
 interface SeoMeta {
   title: string;
@@ -559,10 +560,10 @@ function buildPageHtml(title: string, description: string): string {
     </main>`;
 }
 
-function buildHomepageHtml(): string {
-  return `<main data-seo-prerender="homepage">
-      <h1>Jogo do Impostor online grátis com amigos</h1>
-      <p>Crie uma sala grátis, envie o código para seus amigos e descubra quem é o impostor. O TikJogos funciona direto no navegador do celular ou computador, sem download.</p>
+function buildImpostorHtml(): string {
+  return `<main data-seo-prerender="impostor">
+      <h1>${IMPOSTOR_PLAY_TITLE}</h1>
+      <p>${IMPOSTOR_PLAY_DESCRIPTION}</p>
       <section>
         <h2>Como jogar o Jogo do Impostor</h2>
         <ol>
@@ -593,6 +594,15 @@ export function getSeoForPath(urlPath: string): SeoMeta | null {
   // Strip trailing slash (except root) and query string
   let path = urlPath.split('?')[0];
   path = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+
+  if (path === IMPOSTOR_PLAY_PATH) {
+    return {
+      title: `${IMPOSTOR_PLAY_TITLE} | TikJogos`,
+      description: IMPOSTOR_PLAY_DESCRIPTION,
+      canonical: `${BASE_URL}${IMPOSTOR_PLAY_PATH}`,
+      bodyHtml: buildImpostorHtml(),
+    };
+  }
 
   // These pages are private, temporary, test-only, or room-specific. They
   // must never compete with the public landing pages in search results.
@@ -710,7 +720,7 @@ export function getSeoForPath(urlPath: string): SeoMeta | null {
         <p>Jogue gratuitamente brincadeiras e desafios que ficaram populares no TikTok. Crie uma sala online, compartilhe o código e jogue pelo celular ou computador.</p>
         <h2>Jogos virais disponíveis no TikJogos</h2>
         <ul>
-          <li><a href="${BASE_URL}/">Jogo do Impostor</a> — descubra quem não recebeu a palavra secreta.</li>
+          <li><a href="${BASE_URL}${IMPOSTOR_PLAY_PATH}">Jogo do Impostor</a> — descubra quem não recebeu a palavra secreta.</li>
           <li><a href="${BASE_URL}/stop">Stop online</a> — responda às categorias antes dos amigos.</li>
           <li><a href="${BASE_URL}/bomba">Jogo da Bomba</a> — responda e passe a vez antes do tempo acabar.</li>
           <li><a href="${BASE_URL}/respostas-em-comum">Sincronia</a> — tente pensar igual ao seu grupo.</li>
@@ -763,11 +773,16 @@ export function getSeoForPath(urlPath: string): SeoMeta | null {
     ].join('\n    ');
 
     return {
-      title: 'Jogo do Impostor Online Grátis com Amigos | TikJogos',
-      description: 'Jogue o Jogo do Impostor online grátis com seus amigos. Crie uma sala, compartilhe o código e descubra quem recebeu a palavra diferente.',
+      title: path === '/' ? GAMES_HOME_TITLE : 'Jogo do Impostor Online Grátis com Amigos | TikJogos',
+      description: path === '/' ? GAMES_HOME_DESCRIPTION : 'Jogue o Jogo do Impostor online grátis com seus amigos. Crie uma sala, compartilhe o código e descubra quem recebeu a palavra diferente.',
       canonical: `${BASE_URL}${path === '/' ? '/' : path}`,
       hreflangTags: hreflang,
-      bodyHtml: path === '/' ? buildHomepageHtml() : buildPageHtml(
+      bodyHtml: path === '/' ? `<main data-seo-prerender="homepage">
+        <h1>Jogos online grátis para jogar com amigos</h1>
+        <p>${GAMES_HOME_DESCRIPTION}</p>
+        <p><a href="${BASE_URL}${IMPOSTOR_PLAY_PATH}">Jogar Jogo do Impostor online</a></p>
+        <p><a href="${BASE_URL}/jogos-do-tiktok">Conheça todos os jogos do TikJogos</a></p>
+      </main>` : buildPageHtml(
         'Jogo do Impostor Online Grátis com Amigos | TikJogos',
         'Jogue o Jogo do Impostor online grátis com seus amigos. Crie uma sala, compartilhe o código e descubra quem recebeu a palavra diferente.',
       ),

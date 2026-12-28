@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
+import { IMPOSTOR_PLAY_PATH } from "@shared/impostor-page";
 import { 
   Rocket, 
   Users, 
@@ -247,7 +248,7 @@ export default function ComoJogar() {
                 {t('comoJogar.readyToPlayDesc', 'Reúna seus amigos e descubra quem é o impostor!')}
               </p>
               <Link 
-                href={langPath("/")}
+                href={lang === 'pt' ? IMPOSTOR_PLAY_PATH : `/${lang}?jogo=impostor`}
                 className="inline-block px-16 py-6 bg-purple-600 hover:bg-purple-500 border-b-8 border-purple-900 rounded-[2rem] font-black text-3xl text-white transition-all active:translate-y-2 active:border-b-0 shadow-[0_20px_50px_rgba(139,92,246,0.3)]"
               >
                 {t('comoJogar.playNow', 'JOGAR AGORA')}

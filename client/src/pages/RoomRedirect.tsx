@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useRoute, useLocation } from 'wouter';
+import { IMPOSTOR_PLAY_PATH } from '@shared/impostor-page';
 
 export default function RoomRedirect() {
   const [, params] = useRoute('/sala/:codigo');
@@ -7,10 +8,9 @@ export default function RoomRedirect() {
 
   useEffect(() => {
     if (params?.codigo) {
-      // Store the room code in sessionStorage so the home page can auto-fill it
+      // Let the Impostor lobby prefill the shared room code.
       sessionStorage.setItem('autoJoinRoomCode', params.codigo.toUpperCase());
-      // Redirect to home page
-      setLocation('/');
+      setLocation(IMPOSTOR_PLAY_PATH, { replace: true });
     }
   }, [params, setLocation]);
 

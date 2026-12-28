@@ -117,6 +117,7 @@ function generateMainSitemap(): string {
   // Public game pages that do not yet have separate localized URLs.
   // Room URLs and authenticated/admin areas must not be listed here.
   const standaloneGames = [
+    '/jogo-do-impostor/online',
     '/bomba',
     '/cronometro',
     '/rankmaster',

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link } from "wouter";
+import { IMPOSTOR_PLAY_PATH } from "@shared/impostor-page";
 import {
   ArrowRight,
   Bomb,
@@ -25,7 +26,7 @@ const games = [
     title: "Jogo do Impostor",
     description:
       "Descubra quem recebeu uma informação diferente. O impostor precisa improvisar, blefar e convencer o grupo de que sabe a resposta.",
-    href: "/",
+    href: IMPOSTOR_PLAY_PATH,
     guide: "/como-jogar/jogo-do-impostor",
     action: "Jogar o Impostor",
     icon: Users,
